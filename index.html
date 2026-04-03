@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Lamp Form Mixer</title>
+<meta name="description" content="A design tool for compositing 3D printed lamp shades and bases — mix forms, colours, and tints to preview your lamp before printing.">
+<meta name="author" content="Lamp Form Mixer">
+<meta name="theme-color" content="#0e0e0d">
+
+<!-- Open Graph (looks good when shared as a link) -->
+<meta property="og:title" content="Lamp Form Mixer">
+<meta property="og:description" content="Compose 3D printed lamp shades and bases. Mix forms, colours and tints.">
+<meta property="og:type" content="website">
+
+<!-- Favicon — inline SVG lamp icon, no external file needed -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230e0e0d'/><polygon points='16,5 24,20 8,20' fill='none' stroke='%23c8a96e' stroke-width='1.5'/><rect x='14' y='20' width='4' height='7' fill='none' stroke='%23c8a96e' stroke-width='1.5'/></svg>">
+
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:         #0e0e0d;
+    --surface:    #161614;
+    --surface2:   #1e1e1b;
+    --border:     rgba(255,255,255,0.07);
+    --border-hi:  rgba(255,255,255,0.18);
+    --text:       #f0ede6;
+    --text-dim:   #8a8780;
+    --text-muted: #4a4845;
+    --accent:     #c8a96e;
+    --accent-dim: rgba(200,169,110,0.15);
+    --radius:     10px;
+    --radius-lg:  16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+    font-size: 13px;
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 2rem 3rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 1.85rem;
+    letter-spacing: 0.02em;
+  }
+
+  header .tagline {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: calc(100vh - 68px);
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 1.75rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    overflow-y: auto;
+    height: calc(100vh - 68px);
+    position: sticky;
+    top: 68px;
+  }
+
+  .main {
+    padding: 2rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* ── Section titles ── */
+  .sec {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.85rem;
+  }
+
+  .sep {
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Upload zones ── */
+  .upload-zone {
+    border: 1px dashed var(--border-hi);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .upload-zone:hover,
+  .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .upload-zone input { display: none; }
+
+  .upload-zone .zone-label {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .upload-zone .zone-hint {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .upload-icon {
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--border-hi);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: var(--text-dim);
+  }
+
+  /* ── Thumbnail gallery ── */
+  .thumb-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .thumb {
+    width: 68px;
+    height: 68px;
+    border-radius: var(--radius);
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    background: #111;
+    transition: border-color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .thumb.selected { border-color: var(--accent); }
+
+  .thumb .rm {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 16px;
+    height: 16px;
+    background: rgba(0,0,0,0.75);
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    border: none;
+    line-height: 1;
+  }
+
+  .thumb:hover .rm { display: flex; }
+
+  .thumb .tn {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.65);
+    font-size: 8px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 2px 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.04em;
+  }
+
+  .empty-msg {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-style: italic;
+    padding: 4px 0;
+  }
+
+  /* ── Colour swatches ── */
+  .colour-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .clabel {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    width: 44px;
+    flex-shrink: 0;
+  }
+
+  .swatch-strip { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+
+  .sw {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.12s, transform 0.1s;
+    flex-shrink: 0;
+  }
+
+  .sw:hover { transform: scale(1.18); }
+  .sw.on { border-color: var(--text); }
+
+  .cc-wrap {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px dashed var(--border-hi);
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--text-muted);
+    position: relative;
+    transition: border-color 0.15s;
+  }
+
+  .cc-wrap:hover { border-color: var(--accent); color: var(--accent); }
+
+  .cc-wrap input[type=color] {
+    opacity: 0;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    border: none;
+    padding: 0;
+  }
+
+  /* ── Slider controls ── */
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .ctrl-label {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    width: 68px;
+    flex-shrink: 0;
+  }
+
+  .ctrl-val {
+    font-size: 11px;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 1px;
+    background: var(--border-hi);
+    border-radius: 1px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  select {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  /* ── Buttons ── */
+  .btn-compose {
+    background: var(--accent);
+    color: #1a1508;
+    border: none;
+    padding: 11px 0;
+    border-radius: var(--radius);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    width: 100%;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+
+  .btn-compose:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-compose:active { transform: translateY(0); opacity: 1; }
+
+  .btn-sec {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+    flex: 1;
+  }
+
+  .btn-sec:hover { border-color: var(--border-hi); color: var(--text); }
+
+  /* ── Preview panel ── */
+  .preview-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 480px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .preview-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 28px 28px;
+    opacity: 0.5;
+  }
+
+  #preview-canvas {
+    position: relative;
+    z-index: 2;
+    max-width: 100%;
+    max-height: 460px;
+    display: block;
+  }
+
+  .preview-empty {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    color: var(--text-muted);
+    user-select: none;
+  }
+
+  .preview-empty p {
+    font-size: 12px;
+    margin-top: 10px;
+    line-height: 1.7;
+    font-style: italic;
+  }
+
+  /* ── Info chips ── */
+  .info-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+
+  .chip b { color: var(--accent); font-weight: 400; }
+
+  .dl-row { display: flex; gap: 8px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 2px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 720px) {
+    header { padding: 1.5rem 1.5rem 1rem; }
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .main { padding: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Lamp Form Mixer</h1>
+  <span class="tagline">3d print design studio</span>
+</header>
+
+<div class="layout">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+
+    <!-- Shade upload -->
+    <section>
+      <p class="sec">Shade designs</p>
+      <label class="upload-zone" id="shade-drop">
+        <input type="file" id="shade-input" accept="image/png,image/webp,image/jpeg" multiple>
+        <div class="upload-icon">+</div>
+        <span class="zone-label">Upload shades</span>
+        <span class="zone-hint">drag &amp; drop or click — PNG preferred</span>
+      </label>
+      <div class="thumb-gallery" id="shade-gallery">
+        <span class="empty-msg">No shades yet</span>
+      </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- Base upload -->
+    <section>
+      <p class="sec">Base designs</p>
+      <label class="upload-zone" id="base-drop">
+        <input type="file" id="base-input" accept="image/png,image/webp,image/jpeg" multiple>
+        <div class="upload-icon">+</div>
+        <span class="zone-label">Upload bases</span>
+        <span class="zone-hint">drag &amp; drop or click — PNG preferred</span>
+      </label>
+      <div class="thumb-gallery" id="base-gallery">
+        <span class="empty-msg">No bases yet</span>
+      </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- Colour -->
+    <section>
+      <p class="sec">Colour</p>
+      <div class="colour-row">
+        <span class="clabel">Shade</span>
+        <div class="swatch-strip" id="sw-shade"></div>
+        <div class="cc-wrap" title="Custom colour">
+          <span>+</span>
+          <input type="color" id="cc-shade" value="#c8a96e">
+        </div>
+      </div>
+      <div class="colour-row">
+        <span class="clabel">Base</span>
+        <div class="swatch-strip" id="sw-base"></div>
+        <div class="cc-wrap" title="Custom colour">
+          <span>+</span>
+          <input type="color" id="cc-base" value="#3d2a1a">
+        </div>
+      </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- Tint controls -->
+    <section>
+      <p class="sec">Tint</p>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Shade tint</span>
+        <input type="range" id="shade-opacity" min="0" max="100" value="60" step="1"
+          oninput="document.getElementById('v-so').textContent=this.value+'%'">
+        <span class="ctrl-val" id="v-so">60%</span>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Base tint</span>
+        <input type="range" id="base-opacity" min="0" max="100" value="70" step="1"
+          oninput="document.getElementById('v-bo').textContent=this.value+'%'">
+        <span class="ctrl-val" id="v-bo">70%</span>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Shade blend</span>
+        <select id="shade-blend">
+          <option value="normal" selected>normal</option>
+          <option value="multiply">multiply</option>
+          <option value="screen">screen</option>
+          <option value="overlay">overlay</option>
+          <option value="color">color</option>
+          <option value="luminosity">luminosity</option>
+        </select>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Base blend</span>
+        <select id="base-blend">
+          <option value="normal" selected>normal</option>
+          <option value="multiply">multiply</option>
+          <option value="screen">screen</option>
+          <option value="overlay">overlay</option>
+          <option value="color">color</option>
+          <option value="luminosity">luminosity</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- Composition -->
+    <section>
+      <p class="sec">Composition</p>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Shade size</span>
+        <input type="range" id="shade-size" min="30" max="100" value="70" step="1"
+          oninput="document.getElementById('v-ss').textContent=this.value+'%'">
+        <span class="ctrl-val" id="v-ss">70%</span>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Base size</span>
+        <input type="range" id="base-size" min="30" max="100" value="65" step="1"
+          oninput="document.getElementById('v-bs').textContent=this.value+'%'">
+        <span class="ctrl-val" id="v-bs">65%</span>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Overlap</span>
+        <input type="range" id="overlap" min="0" max="120" value="20" step="1"
+          oninput="document.getElementById('v-ov').textContent=this.value+'px'">
+        <span class="ctrl-val" id="v-ov">20px</span>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Background</span>
+        <select id="canvas-bg">
+          <option value="transparent">transparent</option>
+          <option value="#0e0e0d">dark</option>
+          <option value="#f5f2ed">light</option>
+          <option value="#2a1f14">warm dark</option>
+          <option value="#1a2a1a">forest</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <button class="btn-compose" onclick="compose()">Compose lamp</button>
+
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="main">
+
+    <div class="preview-panel" id="preview-panel">
+      <div class="preview-grid"></div>
+      <div class="preview-empty" id="preview-empty">
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" opacity="0.25">
+          <circle cx="22" cy="22" r="21" stroke="#f0ede6" stroke-width="1"/>
+          <polygon points="22,8 32,28 12,28" stroke="#f0ede6" stroke-width="1.2" fill="none"/>
+          <rect x="19" y="28" width="6" height="9" stroke="#f0ede6" stroke-width="1.2" fill="none"/>
+          <line x1="22" y1="6" x2="22" y2="8" stroke="#c8a96e" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <p>Upload a shade and a base,<br>then click Compose lamp.</p>
+      </div>
+      <canvas id="preview-canvas" style="display:none;"></canvas>
+    </div>
+
+    <div class="info-bar" id="info-bar" style="display:none;">
+      <div class="chip">shade <b id="ic-shade">—</b></div>
+      <div class="chip">base <b id="ic-base">—</b></div>
+      <div class="chip">shade colour <b id="ic-sc">—</b></div>
+      <div class="chip">base colour <b id="ic-bc">—</b></div>
+    </div>
+
+    <div class="dl-row" id="dl-row" style="display:none;">
+      <button class="btn-sec" onclick="downloadPNG()">Download PNG</button>
+      <button class="btn-sec" onclick="compose()">Re-compose</button>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ── State ── */
+const shadeImages = [];
+const baseImages  = [];
+let selShadeIdx   = -1;
+let selBaseIdx    = -1;
+
+const shadePalette = [
+  '#f5f2ed','#c8a96e','#d4c5a9','#a8c5b5',
+  '#c4b5d4','#f0c8a8','#b8d4e8','#d4e8b8',
+  '#e8c4c4','#e0d0b8'
+];
+const basePalette = [
+  '#2c2c2a','#3d2a1a','#1a3d2a','#1a2a3d',
+  '#2a1a3d','#3d1a1a','#1a3d1a','#3d301a',
+  '#2a1a2a','#888780'
+];
+
+let selShadeColor = shadePalette[1];
+let selBaseColor  = basePalette[1];
+
+/* ── Swatches ── */
+function buildSwatches(containerId, palette, key) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  palette.forEach((c, i) => {
+    const s = document.createElement('div');
+    s.className = 'sw' + (i === 1 ? ' on' : '');
+    s.style.background = c;
+    s.title = c;
+    s.addEventListener('click', () => {
+      document.querySelectorAll('#' + containerId + ' .sw').forEach(x => x.classList.remove('on'));
+      s.classList.add('on');
+      if (key === 'shade') selShadeColor = c;
+      else selBaseColor = c;
+    });
+    el.appendChild(s);
+  });
+}
+
+buildSwatches('sw-shade', shadePalette, 'shade');
+buildSwatches('sw-base',  basePalette,  'base');
+
+document.getElementById('cc-shade').addEventListener('input', function () {
+  selShadeColor = this.value;
+  document.querySelectorAll('#sw-shade .sw').forEach(x => x.classList.remove('on'));
+});
+document.getElementById('cc-base').addEventListener('input', function () {
+  selBaseColor = this.value;
+  document.querySelectorAll('#sw-base .sw').forEach(x => x.classList.remove('on'));
+});
+
+/* ── Upload ── */
+function setupUpload(inputId, dropId, arr, galleryId, typeKey) {
+  const input = document.getElementById(inputId);
+  const drop  = document.getElementById(dropId);
+
+  input.addEventListener('change', e => handleFiles(e.target.files, arr, galleryId, typeKey));
+
+  drop.addEventListener('dragover',  e => { e.preventDefault(); drop.classList.add('drag-over'); });
+  drop.addEventListener('dragleave', ()  => drop.classList.remove('drag-over'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault();
+    drop.classList.remove('drag-over');
+    handleFiles(e.dataTransfer.files, arr, galleryId, typeKey);
+  });
+}
+
+function handleFiles(files, arr, galleryId, typeKey) {
+  Array.from(files).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        arr.push({ img, name: file.name.replace(/\.[^.]+$/, ''), src: e.target.result });
+        if (typeKey === 'shade' && selShadeIdx === -1) selShadeIdx = 0;
+        if (typeKey === 'base'  && selBaseIdx  === -1) selBaseIdx  = 0;
+        renderGallery(arr, galleryId, typeKey);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderGallery(arr, galleryId, typeKey) {
+  const el     = document.getElementById(galleryId);
+  const selIdx = typeKey === 'shade' ? selShadeIdx : selBaseIdx;
+  el.innerHTML = '';
+
+  if (!arr.length) {
+    el.innerHTML = '<span class="empty-msg">No ' + typeKey + 's yet</span>';
+    return;
+  }
+
+  arr.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'thumb' + (i === selIdx ? ' selected' : '');
+
+    const im = document.createElement('img');
+    im.src = item.src;
+    im.alt = item.name;
+
+    const lbl = document.createElement('div');
+    lbl.className = 'tn';
+    lbl.textContent = item.name;
+
+    const rm = document.createElement('button');
+    rm.className = 'rm';
+    rm.textContent = '×';
+    rm.title = 'Remove';
+    rm.addEventListener('click', ev => {
+      ev.stopPropagation();
+      arr.splice(i, 1);
+      if (typeKey === 'shade') selShadeIdx = arr.length ? Math.min(selShadeIdx, arr.length - 1) : -1;
+      if (typeKey === 'base')  selBaseIdx  = arr.length ? Math.min(selBaseIdx,  arr.length - 1) : -1;
+      renderGallery(arr, galleryId, typeKey);
+    });
+
+    card.appendChild(im);
+    card.appendChild(lbl);
+    card.appendChild(rm);
+    card.addEventListener('click', () => {
+      if (typeKey === 'shade') selShadeIdx = i;
+      else selBaseIdx = i;
+      renderGallery(arr, galleryId, typeKey);
+    });
+    el.appendChild(card);
+  });
+}
+
+setupUpload('shade-input', 'shade-drop', shadeImages, 'shade-gallery', 'shade');
+setupUpload('base-input',  'base-drop',  baseImages,  'base-gallery',  'base');
+
+/* ── Canvas helpers ── */
+function hexToRgb(h) {
+  const c = h.replace('#', '');
+  return [parseInt(c.slice(0,2),16), parseInt(c.slice(2,4),16), parseInt(c.slice(4,6),16)];
+}
+
+function imageToCanvas(img) {
+  const c = document.createElement('canvas');
+  c.width  = img.naturalWidth;
+  c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  return c;
+}
+
+function applyTint(src, hex, pct) {
+  const w = src.width, h = src.height;
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const ctx = out.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  if (pct === 0) return out;
+  const [tr, tg, tb] = hexToRgb(hex);
+  const f = pct / 100;
+  const id = ctx.getImageData(0, 0, w, h);
+  const d  = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i+3] < 8) continue;
+    d[i]   = Math.round(d[i]   * (1-f) + tr * f);
+    d[i+1] = Math.round(d[i+1] * (1-f) + tg * f);
+    d[i+2] = Math.round(d[i+2] * (1-f) + tb * f);
+  }
+  ctx.putImageData(id, 0, 0);
+  return out;
+}
+
+/* ── Compose ── */
+function compose() {
+  const shadeItem = selShadeIdx >= 0 ? shadeImages[selShadeIdx] : null;
+  const baseItem  = selBaseIdx  >= 0 ? baseImages[selBaseIdx]   : null;
+
+  if (!shadeItem && !baseItem) {
+    alert('Please upload and select at least one shade or base image.');
+    return;
+  }
+
+  const shadeSizePct = parseInt(document.getElementById('shade-size').value)   / 100;
+  const baseSizePct  = parseInt(document.getElementById('base-size').value)    / 100;
+  const overlap      = parseInt(document.getElementById('overlap').value);
+  const shadeOpacity = parseInt(document.getElementById('shade-opacity').value);
+  const baseOpacity  = parseInt(document.getElementById('base-opacity').value);
+  const shadeBlend   = document.getElementById('shade-blend').value;
+  const baseBlend    = document.getElementById('base-blend').value;
+  const bgColor      = document.getElementById('canvas-bg').value;
+
+  const W = 700, H = 700;
+  const cv  = document.getElementById('preview-canvas');
+  cv.width  = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  /* Background */
+  if (bgColor === 'transparent') {
+    ctx.clearRect(0, 0, W, H);
+  } else {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* Dimensions */
+  const shadeW = shadeItem ? Math.round(W * shadeSizePct) : 0;
+  const baseW  = baseItem  ? Math.round(W * baseSizePct)  : 0;
+  let   shadeH = 0, baseH = 0;
+
+  if (shadeItem) shadeH = Math.round(shadeW * shadeItem.img.naturalHeight / shadeItem.img.naturalWidth);
+  if (baseItem)  baseH  = Math.round(baseW  * baseItem.img.naturalHeight  / baseItem.img.naturalWidth);
+
+  const totalH = shadeH + baseH - overlap;
+  const startY = Math.max(0, Math.round((H - totalH) / 2));
+  const shadeX = Math.round((W - shadeW) / 2);
+  const baseX  = Math.round((W - baseW)  / 2);
+  const shadeY = startY;
+  const baseY  = startY + shadeH - overlap;
+
+  /* Tint both layers */
+  let baseTinted  = null;
+  let shadeTinted = null;
+
+  if (baseItem)  baseTinted  = applyTint(imageToCanvas(baseItem.img),  selBaseColor,  baseOpacity);
+  if (shadeItem) shadeTinted = applyTint(imageToCanvas(shadeItem.img), selShadeColor, shadeOpacity);
+
+  /* Draw base */
+  if (baseTinted) {
+    ctx.save();
+    ctx.globalCompositeOperation = baseBlend;
+    ctx.drawImage(baseTinted, baseX, baseY, baseW, baseH);
+    ctx.restore();
+  }
+
+  /* Draw shade — always in front of base */
+  if (shadeTinted) {
+    /* 1. Punch out base pixels under the shade silhouette */
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.drawImage(shadeTinted, shadeX, shadeY, shadeW, shadeH);
+    ctx.restore();
+
+    /* 2. Paint shade on top */
+    ctx.save();
+    ctx.globalCompositeOperation = shadeBlend === 'normal' ? 'source-over' : shadeBlend;
+    ctx.drawImage(shadeTinted, shadeX, shadeY, shadeW, shadeH);
+    ctx.restore();
+  }
+
+  /* Reveal UI */
+  document.getElementById('preview-empty').style.display = 'none';
+  cv.style.display = 'block';
+  document.getElementById('info-bar').style.display = 'flex';
+  document.getElementById('dl-row').style.display   = 'flex';
+
+  document.getElementById('ic-shade').textContent = shadeItem ? shadeItem.name : '—';
+  document.getElementById('ic-base').textContent  = baseItem  ? baseItem.name  : '—';
+  document.getElementById('ic-sc').textContent    = selShadeColor;
+  document.getElementById('ic-bc').textContent    = selBaseColor;
+}
+
+/* ── Download ── */
+function downloadPNG() {
+  const cv   = document.getElementById('preview-canvas');
+  const link = document.createElement('a');
+  link.download = 'lamp-composition.png';
+  link.href     = cv.toDataURL('image/png');
+  link.click();
+}
+</script>
+</body>
+</html>
